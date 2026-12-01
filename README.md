@@ -72,7 +72,9 @@ For production, configure `SAFE_API_KEY` as a **server-side secret** in the Clou
 
 Maintain the contract inventory in `src/data/hyperlane-governance.ts`. Source failures, bounded history, and unsupported authority reads are explicitly displayed; the dashboard must not convert them into a clean bill of health. The implementation covers selected authority roles rather than a complete audit of the deployment.
 
-Run `yarn test:hyperlane-governance` to verify that unavailable sources are reported explicitly instead of appearing as empty activity. This test does not use recorded blockchain data.
+Maintain only identity data in `src/data/hyperlane-validators.ts`; types live in `src/types/hyperlane-operators.ts` and lookup/derived checkpoint profiles in `src/lib/hyperlane-operators.ts`: each operator has a stable ID, checkpoint keys (including historical aliases), and administrative addresses scoped to their networks with attribution sources and dates. The directory only labels addresses returned by live sources; it never creates members or supplies fallback membership. Keep old bindings for history and preserve Solana address case.
+
+Run `yarn test:hyperlane-governance` to check membership changes, unknown addresses, role/network isolation, Squads permissions, unavailable sources, the new route inventory, and cache reuse. Synthetic responses are generated only within the tests and never used by the application.
 
 ## Hyperlane validator dashboard
 
@@ -83,3 +85,5 @@ Each refresh allows at most 48 external requests (including fallbacks), six at a
 An unavailable announcement list produces `Unknown`, not `Not announced` or zero announced validators. Storage-location or Merkle-hook failures do not discard a successfully loaded announcement list. All displayed activity comes from live sources; no recorded blockchain data is used as a fallback.
 
 Run `yarn test:hyperlane-validators` for regression checks of source failures, request limits, timeouts, and cache reuse. Tests generate synthetic responses only within the test process; they are not imported by the application.
+
+Hyperlane Governance separates pending decisions (overview), signers, history and contract control into dedicated documentation routes. Each view uses the same dynamic governance API and server cache.

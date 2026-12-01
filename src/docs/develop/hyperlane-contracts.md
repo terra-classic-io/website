@@ -1,31 +1,21 @@
 ## Hyperlane contracts and Warp routes
 
-Hyperlane connects Terra Classic with BNB Smart Chain, Ethereum, and Solana. The current Warp routes carry Terra Classic's native LUNC and USTC assets to synthetic representations on the destination networks.
+Hyperlane connects Terra Classic with BNB Smart Chain, Ethereum, and Solana. The documented Warp routes include LUNC and USTC, as well as WBTC, WETH and PAXG routes between Ethereum and Terra Classic.
 
 The live security panel above reads validator announcements, checkpoint indexes, and the validator sets configured in the destination ISMs. Human-readable operator names are maintained separately from the on-chain security state.
 
-> **Deployment notice**
->
-> The deployment update supplied by the maintainers stated that ownership transfers were still being completed. Treat this notice as active until the corresponding governance and multisignature transactions are publicly linked and verified. Use small amounts only while testing.
-
 ## Governance & multisig administration
 
-For current proposals, administrative approvals, and selected live authority reads, open [Hyperlane Governance](/docs/develop/hyperlane/governance). The entries below preserve the original announcement context; consult the dashboard sources for current state.
+For current members, attributed operator names, administrative approval thresholds, proposals, and selected contract authorities, open [Hyperlane Governance](/docs/develop/hyperlane/governance). Membership is loaded from each network independently; names are maintained separately and do not determine who is authorized to sign.
 
-The maintainer update shared on **September 28, 2026** announced the following accounts for collective administration of the deployment's Interchain Gas Paymaster (IGP) and Interchain Security Module (ISM) contracts on connected networks. It stated that Terra Classic contracts would remain under Terra Classic governance.
-
-**Status: announced accounts; ownership and authority transfers not yet verified for this documentation.** Creating a multisig does not establish that it controls the intended contracts. The exact contracts and administrative powers assigned to each account still need to be confirmed on-chain.
-
-| Network | Administration | Announced account | Approval threshold |
+| Network | Administration | Account reference | Current configuration |
 | --- | --- | --- | --- |
-| BNB Smart Chain | Safe | `0x4d78A2182a7Cd3a370D73E6651EF4B32C2dd8BDb` — [BscScan](https://bscscan.com/address/0x4d78A2182a7Cd3a370D73E6651EF4B32C2dd8BDb#events) | The supplied creation screenshot shows 4 of 6; current configuration unverified. |
-| Ethereum | Safe | `0x4d78A2182a7Cd3a370D73E6651EF4B32C2dd8BDb` — [Etherscan](https://etherscan.io/address/0x4d78A2182a7Cd3a370D73E6651EF4B32C2dd8BDb#events) | Not yet verified. |
-| Solana | Squads | `UyvAB4vzpbzUfSQP4uStLPz2Td1coSJcosCRGV4vHmr` — [Solscan](https://solscan.io/account/UyvAB4vzpbzUfSQP4uStLPz2Td1coSJcosCRGV4vHmr) | Not yet verified. |
-| Terra Classic | On-chain governance, as announced | Governing authority and transfer transactions not yet verified. | Governed by the applicable proposal process. |
+| BNB Smart Chain | Safe | `0x4d78A2182a7Cd3a370D73E6651EF4B32C2dd8BDb` — [BscScan](https://bscscan.com/address/0x4d78A2182a7Cd3a370D73E6651EF4B32C2dd8BDb) | Read dynamically in Hyperlane Governance. |
+| Ethereum | Safe | `0x4d78A2182a7Cd3a370D73E6651EF4B32C2dd8BDb` — [Etherscan](https://etherscan.io/address/0x4d78A2182a7Cd3a370D73E6651EF4B32C2dd8BDb) | Read dynamically in Hyperlane Governance. |
+| Solana | Squads | Configuration `De1McrvkHNCTs8aYrirqdRVyWcK7DTtEJyMnqGe7gVhr` — [Solscan](https://solscan.io/account/De1McrvkHNCTs8aYrirqdRVyWcK7DTtEJyMnqGe7gVhr) | Read dynamically in Hyperlane Governance. |
+| Terra Classic | On-chain governance | Module `terra10d07y265gmmuvt4z0w9aw880jnsr700juxf95n` | Chain proposal process; each contract's authority must be checked separately. |
 
-The Ethereum and BNB Smart Chain entries refer to separate accounts on separate networks even though their addresses match. On Solana, the announced address still needs to be identified as a Squads multisig account or vault: the configuration account and the vault that holds assets or authorities have different roles. See [Squads account and vault documentation](https://docs.squads.so/main/navigating-your-squad/settings).
-
-These are administration references, not bridge deposit addresses. Do not send funds to them to initiate a bridge transfer.
+Ethereum and BNB Smart Chain have separate Safe accounts even though their addresses match. The Solana configuration account is distinct from the referenced Squads vault `UyvAB4vzpbzUfSQP4uStLPz2Td1coSJcosCRGV4vHmr`, which can hold assets or authorities. These are administration references, not bridge deposit destinations.
 
 ### Administrative approvals and message verification
 
@@ -35,13 +25,21 @@ The IGP handles payments for relaying messages to destination chains; the ISM ve
 
 ### Transfer verification
 
-Before marking an account as the active administrator, this reference needs links to the executed ownership or authority transfer transactions, the affected contract or program addresses, and the resulting on-chain owners or authorities. Record each account's current members, approval threshold, and verification date alongside those sources. For Terra Classic, include the relevant governance proposal and its executed changes.
+A proposal, an announced administrator, or a pending owner is not proof of an executed ownership transfer. The [live authority panel](/docs/develop/hyperlane/governance/contracts) reads selected current owners, pending owners and other authorities independently. Its check time and source failures are displayed. These reads cover specific roles and are not a complete audit of contract control.
 
-Public transfer transaction links and verified contract-to-administrator mappings have not yet been recorded here. The deployment notice remains active until that evidence is available.
+### WBTC, WETH and PAXG routes
+
+The Terra Classic router addresses below were published in the [maintainer's ownership proposal](https://discourse.luncgoblins.com/t/claim-ownership-of-the-wbtc-weth-and-paxg-warp-routes-for-governance/606). Their Ethereum peers were read from the Terra routers' enrolled routes on **1 December 2026**. Both sides are included in the governance authority panel; current ownership is read dynamically.
+
+| Asset | Terra Classic router | Ethereum collateral router |
+| --- | --- | --- |
+| WBTC | `terra1gepfs6d5kp6uvpq3w8s65n3fz77tuceze962wel50tznenq49ckssgt4s7` | [0xa1ceaf411185de1d532bedbc7c1206a8ea52786f](https://etherscan.io/address/0xa1ceaf411185de1d532bedbc7c1206a8ea52786f) |
+| WETH | `terra14nna7hca7t9h7u39gumlplw92j7syavull70ju0haz80akqcsxsqp5s2kr` | [0x950f1880d15724349c6d783e7bcdbf6164840558](https://etherscan.io/address/0x950f1880d15724349c6d783e7bcdbf6164840558) |
+| PAXG | `terra1k099akkvt99hr8f633ywecwmk4c2etcgg9y8lead24qxseq97mnspxzlyq` | [0x723f21ec446564b0f5fe2607e7faaadae8d35828](https://etherscan.io/address/0x723f21ec446564b0f5fe2607e7faaadae8d35828) |
 
 ## Contract address verification
 
-The core and Warp route contract addresses and token mints in the following sections were last checked against the [Hyperlane Registry](https://github.com/hyperlane-xyz/hyperlane-registry) on **September 3, 2026**. This check does not cover the administrative accounts announced above. Verify the registry and the relevant block explorer before signing a transaction.
+The core and Warp route contract addresses and token mints in the following sections were last checked against the [Hyperlane Registry](https://github.com/hyperlane-xyz/hyperlane-registry) on **September 3, 2026**. The additional asset routes and administrative references above have separate sources and dates. Verify the registry and the relevant block explorer before signing a transaction.
 
 ## Terra Classic core contracts
 

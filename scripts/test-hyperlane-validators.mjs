@@ -5,7 +5,8 @@ import { createServer } from "vite";
 const server = await createServer({
   configFile: false,
   cacheDir: "node_modules/.vite-validator-tests",
-  server: { middlewareMode: true },
+  server: { middlewareMode: true, hmr: false },
+  optimizeDeps: { noDiscovery: true, include: [] },
   appType: "custom",
 });
 const originalFetch = globalThis.fetch;
@@ -222,4 +223,31 @@ test("Cache failures still return live results", async () => {
   const { hyperlaneValidatorResponse } = await server.ssrLoadModule("/src/lib/hyperlane-validator-response.ts");
   const response = await hyperlaneValidatorResponse("https://site.invalid/api/hyperlane/validators");
   assert.equal((await response.json()).summary.announcedValidatorCount, 1);
+});
+
+test("Addresses leave the main validator list only after every monitored ISM is available", async () => {
+  const { partitionValidators } = await server.ssrLoadModule("/src/lib/hyperlane-validator-presentation.ts");
+  const active = { address: address(1), announced: true, routes: ["ethereum"] };
+  const other = { address: address(2), announced: true, routes: [] };
+  const unknown = { address: address(3), announced: null, routes: [] };
+  const snapshot = {
+    validators: [active, other, unknown],
+    routes: ["bsc", "ethereum", "solana"].map((id) => ({ id, status: "ready" })),
+  };
+  assert.deepEqual(partitionValidators(snapshot).primary, [active, unknown]);
+  assert.deepEqual(partitionValidators(snapshot).otherAnnounced, [other]);
+  for (const id of ["bsc", "ethereum", "solana"]) {
+    const partial = { ...snapshot, routes: snapshot.routes.map((route) => route.id === id ? { ...route, status: "unavailable" } : route) };
+    assert.deepEqual(partitionValidators(partial).primary, snapshot.validators);
+    assert.deepEqual(partitionValidators(partial).otherAnnounced, []);
+  }
+  assert.equal(partitionValidators({ ...snapshot, routes: [] }).membershipComplete, false);
+});
+
+test("Checkpoint labels distinguish an observed lag from unavailable or incomplete reads", async () => {
+  const { checkpointLabel } = await server.ssrLoadModule("/src/lib/hyperlane-validator-presentation.ts");
+  assert.equal(checkpointLabel({ checkpointCurrent: false, checkpointIndex: 8 }, 9), "Checkpoint #8 · latest expected #9");
+  assert.equal(checkpointLabel({ checkpointCurrent: true, checkpointIndex: 9 }, 9), "Checkpoint #9");
+  assert.equal(checkpointLabel({ checkpointIndex: 8 }, 9), "Checkpoint #8 · freshness unknown");
+  assert.equal(checkpointLabel({}, 9), "Checkpoint unavailable");
 });
