@@ -266,10 +266,20 @@ export function parseSquadsConfig(
   const count = r.number(4);
   if (count > 1000) throw new Error("Invalid member count.");
   const members: string[] = [];
+  const memberPermissions: Record<string, string[]> = {};
   let voters = 0;
   for (let i = 0; i < count; i++) {
-    members.push(r.key());
-    if (r.number(1) & 2) voters++;
+    const member = r.key();
+    const mask = r.number(1);
+    if (mask & ~7) throw new Error("Unknown Squads member permissions.");
+    if (members.includes(member)) throw new Error("Duplicate Squads member.");
+    members.push(member);
+    memberPermissions[member] = [
+      ...(mask & 1 ? ["Propose"] : []),
+      ...(mask & 2 ? ["Vote"] : []),
+      ...(mask & 4 ? ["Execute"] : []),
+    ];
+    if (mask & 2) voters++;
   }
   if (threshold < 1 || threshold > voters)
     throw new Error("Invalid voting threshold.");
@@ -279,6 +289,7 @@ export function parseSquadsConfig(
     vault: squads.vault,
     threshold,
     members,
+    memberPermissions,
     voters,
     timeLock,
     configAuthority,
