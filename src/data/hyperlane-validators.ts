@@ -14,7 +14,7 @@ export const hyperlaneOperators: readonly HyperlaneOperator[] = [
     name: "Averachain",
     checkpoints: [
       { address: "0x841ecf88f93aC4Eb7E4a0E6854d1b6E0bAE8CE57" },
-      { address: "0x71b2b8c36a0c76b74be92eb7915e26a69b3b03eb", name: "Igor Veras (former signing address)" },
+      { address: "0x71b2b8c36a0c76b74be92eb7915e26a69b3b03eb", name: "Averachain (former signing address)" },
     ],
     administration: [
       { address: "0x867f9CE9F0D7218b016351CB6122406E6D247a5e", networks: ["ethereum", "bsc"], attribution: decemberAttribution },
