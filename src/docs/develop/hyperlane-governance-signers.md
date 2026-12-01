@@ -4,7 +4,7 @@ The administrative address-to-name mappings were presented in the Terra Classic 
 
 Names come from a maintained operator directory. The directory never determines membership or approval thresholds. Newly added addresses appear automatically, with **Unidentified operator** until a name is confirmed. Removed addresses leave the current-member list on the next successful refresh; their identity mappings remain available to label historical approvals. A directory label alone does not establish that an address was eligible to approve a particular historical transaction.
 
-The former Igor Veras checkpoint address remains identifiable separately from the newer Averachain checkpoint address.
+The former Averachain checkpoint address remains identifiable separately from the newer Averachain checkpoint address.
 
 ## Different keys, different thresholds
 
