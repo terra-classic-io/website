@@ -32,6 +32,7 @@ import {
   ringSlotPositions,
   TERRA_HUB_NODE_ID,
 } from "./layout";
+import { resolveProjectMapLogoSrc } from "./types";
 import type { ProjectMapCategory, ProjectMapEdge, ProjectMapLayout, ProjectMapNode } from "./types";
 import { renderProjectMap, RenderTransform } from "./renderer";
 import { ProjectMapSimulation } from "./simulator";
@@ -591,9 +592,35 @@ const ProjectMap: React.FC = () => {
     requestLogo(originalSrc, true);
   }, []);
 
+  const loadDarkLogoImage = useCallback((node: ProjectMapNode) => {
+    if (typeof window === "undefined" || !node.darkLogoSrc || node.darkLogoImage) {
+      return;
+    }
+    const cache = logoCacheRef.current;
+    const cached = cache.get(node.darkLogoSrc);
+    if (cached) {
+      node.darkLogoImage = cached;
+      return;
+    }
+    const originalSrc = node.darkLogoSrc;
+    const image = new Image();
+    image.onload = () => {
+      cache.set(originalSrc, image);
+      node.darkLogoImage = image;
+      renderRef.current();
+    };
+    image.onerror = () => {
+      cache.delete(originalSrc);
+    };
+    image.src = originalSrc;
+  }, []);
+
   useEffect(() => {
-    nodesRef.current.forEach((node) => loadLogoImage(node));
-  }, [layout.nodes, loadLogoImage]);
+    nodesRef.current.forEach((node) => {
+      loadLogoImage(node);
+      loadDarkLogoImage(node);
+    });
+  }, [layout.nodes, loadLogoImage, loadDarkLogoImage]);
 
   useEffect(() => {
     if (!tooltipRef.current || !tooltip) {
@@ -871,7 +898,7 @@ const ProjectMap: React.FC = () => {
   ));
   const categoryProjects = bubbleNodes.filter((node) => node.id !== TERRA_HUB_NODE_ID);
   const selectedNode = categoryProjects.find((node) => node.id === selectedNodeId) ?? categoryProjects[0];
-  const selectedLogo = selectedNode?.logoSrc?.replace(/^\/public/, "");
+  const selectedLogo = resolveProjectMapLogoSrc(themeMode, selectedNode ?? {})?.replace(/^\/public/, "");
 
   const selectViewMode = (nextMode: ProjectViewMode): void => {
     setViewMode(nextMode);

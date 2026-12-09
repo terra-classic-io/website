@@ -1,4 +1,4 @@
-import { needsLightLogoBacking } from "./logo-backing";
+import { resolveProjectMapLogoImage } from "./types";
 import type { ProjectMapCategory, ProjectMapEdge, ProjectMapNode } from "./types";
 import { BUBBLE_COMPACT_WIDTH, bubbleHubRadius, bubbleLogoRadius } from "./constants";
 
@@ -668,16 +668,10 @@ const drawBubble = (
   context.translate(node.x, node.y);
   context.scale(visibility.scale, visibility.scale);
   context.globalAlpha = visibility.opacity;
-  if (node.hasLogo && node.logoImage && node.logoImage.complete && node.logoImage.naturalWidth > 0) {
+  const logoImage = resolveProjectMapLogoImage(theme.mode, node);
+  if (node.hasLogo && logoImage && logoImage.complete && logoImage.naturalWidth > 0) {
     const logoSize = markRadius * 2;
-    if (!isHub && needsLightLogoBacking(theme.mode, node.logoSrc)) {
-      const padding = 3;
-      context.beginPath();
-      traceRoundedRect(context, -markRadius - padding, -markRadius - padding, logoSize + padding * 2, logoSize + padding * 2, 8);
-      context.fillStyle = "#f1f5f9";
-      context.fill();
-    }
-    context.drawImage(node.logoImage, -logoSize / 2, -logoSize / 2, logoSize, logoSize);
+    context.drawImage(logoImage, -logoSize / 2, -logoSize / 2, logoSize, logoSize);
   } else if (!isHub) {
     drawCategoryIcon(context, node.iconKey, markRadius, node.color, visibility.opacity);
   }

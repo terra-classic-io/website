@@ -180,6 +180,7 @@ const normalizeLink = (
     polygon,
     hasLogo: Boolean((link as { logo?: string }).logo),
     logoSrc: normalizeLogoPath((link as { logo?: string }).logo),
+    darkLogoSrc: normalizeLogoPath(link.darkLogo),
     iconKey,
     tooltip: `Open ${link.name}${sanitizedDescription.length > 0 ? `: ${sanitizedDescription}` : ""}`,
   };
