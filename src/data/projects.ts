@@ -743,6 +743,14 @@ export const projects: ProjectLink[] = [
     logo: '/public/logos/tools/terra-classic-tech.png',
     categories: ['tools']
   },
+  {
+    name: 'Terra Oracle Classic',
+    url: 'https://terraoracle.io',
+    description: 'Q&A, markets & draws',
+    indicator: 'onchain',
+    logo: '/public/logos/applications/terra-oracle.png',
+    categories: ['applications', 'entertainment']
+  },
   { 
     name: 'Terraclassic.network',
     url: 'https://terraclassic.network',
