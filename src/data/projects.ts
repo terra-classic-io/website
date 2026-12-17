@@ -746,7 +746,7 @@ export const projects: ProjectLink[] = [
   {
     name: 'Terra Oracle Classic',
     url: 'https://terraoracle.io',
-    description: 'Q&A, markets & draws',
+    description: 'Q&A, prediction markets & prize draws',
     indicator: 'onchain',
     logo: '/public/logos/applications/terra-oracle.png',
     categories: ['applications', 'entertainment']
