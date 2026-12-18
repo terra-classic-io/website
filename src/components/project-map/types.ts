@@ -47,6 +47,9 @@ export interface ProjectMapNode {
   readonly hasLogo: boolean;
   readonly logoSrc?: string;
   logoImage?: HTMLImageElement;
+  /** Dark-mode logo from the project's `darkLogo` in projects.ts; falls back to `logoSrc`. */
+  readonly darkLogoSrc?: string;
+  darkLogoImage?: HTMLImageElement;
   readonly iconKey: string;
   iconImage?: HTMLImageElement;
   readonly tooltip: string;
@@ -80,3 +83,24 @@ export interface InteractionState {
   readonly zoom: number;
   readonly translation: readonly [number, number];
 }
+
+/**
+ * Picks the logo to show for a project-map node: the project's `darkLogo` in dark mode
+ * when it is defined (same rule as the main-page project cards), otherwise `logo`.
+ */
+export const resolveProjectMapLogoSrc = (
+  mode: "light" | "dark",
+  node: { readonly logoSrc?: string; readonly darkLogoSrc?: string },
+): string | undefined => (mode === "dark" && node.darkLogoSrc ? node.darkLogoSrc : node.logoSrc);
+
+/** Same rule as {@link resolveProjectMapLogoSrc}, for the loaded canvas images. */
+export const resolveProjectMapLogoImage = (
+  mode: "light" | "dark",
+  node: Pick<ProjectMapNode, "logoImage" | "darkLogoImage">,
+): HTMLImageElement | undefined => {
+  const dark = node.darkLogoImage;
+  if (mode === "dark" && dark && dark.complete && dark.naturalWidth > 0) {
+    return dark;
+  }
+  return node.logoImage;
+};
