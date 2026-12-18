@@ -1,6 +1,6 @@
 import { createValidatorRequests, type ValidatorRequests } from "./hyperlane-validator-requests";
 import { hyperlaneNetworkConfiguration } from "../data/hyperlane-networks";
-import { hyperlaneValidators } from "../data/hyperlane-validators";
+import { hyperlaneValidators } from "./hyperlane-operators";
 import { terraClassicEndpoints } from "../data/terra-classic-endpoints";
 import type {
   HyperlaneDestinationConfiguration,

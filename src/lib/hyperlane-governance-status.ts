@@ -185,8 +185,12 @@ async function loadSafe(
         url: network.rpc,
         checkedAt: state.checkedAt,
         data: state.data.configuration,
+        sourceKind: "chain",
       }
-    : await source(base, async () => parseSafeConfig(await safeJson(base)));
+    : {
+        ...await source(base, async () => parseSafeConfig(await safeJson(base))),
+        sourceKind: "indexer",
+      };
   const authorities: GovernanceSource<ContractAuthority[]> = {
     url: network.rpc,
     checkedAt: state.checkedAt,
@@ -502,7 +506,7 @@ async function loadSolana(): Promise<GovernanceNetwork> {
     id: "solana",
     name: "Solana",
     reviewUrl: squads.url,
-    configuration,
+    configuration: { ...configuration, sourceKind: "chain" },
     pending: { ...common, data: actions?.filter((a) => a.active) },
     history: {
       ...common,

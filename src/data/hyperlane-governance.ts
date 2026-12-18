@@ -2,6 +2,8 @@
 // Addresses are references to query, never evidence of current ownership by themselves.
 export const deploymentSource =
   "https://github.com/terra-classic-hyperlane/cw-hyperlane/blob/main/terraclassic/doc/HYPERLANE_DEPLOYMENT-MAINNET_EN.md";
+export const assetRoutesSource =
+  "https://discourse.luncgoblins.com/t/claim-ownership-of-the-wbtc-weth-and-paxg-warp-routes-for-governance/606";
 export const safeAddress = "0x4d78A2182a7Cd3a370D73E6651EF4B32C2dd8BDb";
 export const terraGovernanceAddress =
   "terra10d07y265gmmuvt4z0w9aw880jnsr700juxf95n";
@@ -66,6 +68,22 @@ export const terraContracts = [
     address: "terra1qu3x6vhk4y6w6erhmedzfp2ug53qm5nwpyarxveqa7tvwg0telxqvd3ccf",
     monitor: true,
   },
+  // Maintainer proposal 606; Ethereum peers confirmed with router.list_routes.
+  {
+    label: "WBTC Warp",
+    address: "terra1gepfs6d5kp6uvpq3w8s65n3fz77tuceze962wel50tznenq49ckssgt4s7",
+    monitor: true,
+  },
+  {
+    label: "WETH Warp",
+    address: "terra14nna7hca7t9h7u39gumlplw92j7syavull70ju0haz80akqcsxsqp5s2kr",
+    monitor: true,
+  },
+  {
+    label: "PAXG Warp",
+    address: "terra1k099akkvt99hr8f633ywecwmk4c2etcgg9y8lead24qxseq97mnspxzlyq",
+    monitor: true,
+  },
   {
     label: "Validator Announce",
     address: "terra1gtnmdevekgxpvzej3wfy20e2n335gm3muwj6geduxxa86j3x70cq00asmy",
@@ -105,6 +123,10 @@ export const evmAdministration = [
       ["Warp IGP", "0x9650F1f8DB492750323172145e67Df4e89E964Aa"],
       ["LUNC Warp", "0xA4bc47a4C5461eB0E59A585a21A1222EF7544Ac6"],
       ["USTC Warp", "0xf49408beb319aeCe3E8B3550a5C750C19b3F1e51"],
+      // Peers of the Terra WBTC/WETH/PAXG routers, read on 2026-12-01.
+      ["WBTC collateral router", "0xa1ceaf411185de1d532bedbc7c1206a8ea52786f"],
+      ["WETH collateral router", "0x950f1880d15724349c6d783e7bcdbf6164840558"],
+      ["PAXG collateral router", "0x723f21ec446564b0f5fe2607e7faaadae8d35828"],
       ["LUNC ProxyAdmin", "0x8c7a816d2c5d4dd480d7267caa46769a3c9fa2b5"],
       ["USTC ProxyAdmin", "0xfbb065fcb26a7a74e5c1f187ae9a45a7d80a51c1"],
     ],

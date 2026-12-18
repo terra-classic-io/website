@@ -112,7 +112,24 @@ export const docSeoSections = [
           {
             "slug": "governance",
             "title": "Hyperlane Governance",
-            "summary": "Track community proposals, multisig approvals, and administrative authorities across the Terra Classic Hyperlane deployment."
+            "summary": "Track community proposals, multisig approvals, and administrative authorities across the Terra Classic Hyperlane deployment.",
+            "children": [
+              {
+                "slug": "signers",
+                "title": "Signers & multisigs",
+                "summary": "Identify the current administrative members, approval thresholds and permissions on each network."
+              },
+              {
+                "slug": "history",
+                "title": "Decision history",
+                "summary": "Review completed proposals, executed transactions and their recorded approvals."
+              },
+              {
+                "slug": "contracts",
+                "title": "Contract control",
+                "summary": "Check current owners, pending ownership transfers and selected administrative authorities."
+              }
+            ]
           },
           {
             "slug": "validator",

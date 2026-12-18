@@ -433,45 +433,47 @@ function InlineCopyCode({ code, className, ...rest }: InlineCopyCodeProps): JSX.
   );
 }
 
-// Keep the Markdown table as the content source, but give administration
-// accounts a stacked layout so full addresses do not squeeze the other fields.
+// Keep reference tables as the Markdown source while letting long addresses
+// wrap in cards on both mobile and the narrow documentation content column.
 function renderAdministrationCards(children: ReactNode): JSX.Element | null {
   const elements = (value: ReactNode) => React.Children.toArray(value)
     .filter(React.isValidElement<{ children?: ReactNode }>);
   const [head, body] = elements(children);
   const headerRow = elements(head?.props.children)[0];
   const headers = elements(headerRow?.props.children).map((cell) => cell.props.children);
-  const expectedHeaders = ["Network", "Administration", "Announced account", "Approval threshold"];
+  const supported = [
+    ["Network", "Administration", "Announced account", "Approval threshold"],
+    ["Network", "Administration", "Account reference", "Current configuration"],
+    ["Asset", "Terra Classic router", "Ethereum collateral router"],
+  ];
+  const expectedHeaders = supported.find((candidate) =>
+    headers.length === candidate.length && headers.every((header, i) => header === candidate[i]),
+  );
   const rows = elements(body?.props.children).map((row) => elements(row.props.children));
-
-  if (headers.length !== expectedHeaders.length
-    || headers.some((header, index) => header !== expectedHeaders[index])
-    || rows.length === 0
-    || rows.some((row) => row.length !== expectedHeaders.length)) {
-    return null;
-  }
-
+  if (!expectedHeaders || rows.length === 0 || rows.some((row) => row.length !== expectedHeaders.length)) return null;
+  const assetRoutes = headers[0] === "Asset";
+  const firstField = assetRoutes ? 1 : 2;
   return (
-    <div className="mt-7 grid min-w-0 gap-4" aria-label="Multisig administration by network">
+    <div className="mt-7 grid min-w-0 gap-4" aria-label={assetRoutes ? "Asset route contract references" : "Multisig administration by network"}>
       {rows.map((cells, index) => (
         <section key={index} className="min-w-0 rounded-2xl border border-slate-200/70 bg-white/80 p-4 dark:border-slate-800/60 dark:bg-slate-950/40 sm:p-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h3 className="text-lg font-semibold text-slate-900 dark:text-slate-100">{cells[0].props.children}</h3>
-            <span className="rounded-full border border-slate-200/80 bg-slate-100/80 px-3 py-1 text-xs font-medium text-slate-600 dark:border-slate-700/60 dark:bg-slate-900/60 dark:text-slate-300">
-              {cells[1].props.children}
-            </span>
+            {!assetRoutes && (
+              <span className="rounded-full border border-slate-200/80 bg-slate-100/80 px-3 py-1 text-xs font-medium text-slate-600 dark:border-slate-700/60 dark:bg-slate-900/60 dark:text-slate-300">
+                {cells[1].props.children}
+              </span>
+            )}
           </div>
           <dl className="mt-4 space-y-4 text-sm leading-6 text-slate-600 dark:text-slate-200">
-            <div className="min-w-0">
-              <dt className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">{headers[2]}</dt>
-              <dd className="mt-2 min-w-0 [overflow-wrap:anywhere] [&_[data-copied]]:max-w-full [&_[data-copied]]:whitespace-normal [&_[data-copied]]:[overflow-wrap:anywhere]">
-                {cells[2].props.children}
-              </dd>
-            </div>
-            <div className="border-t border-slate-200/70 pt-3 dark:border-slate-800/60">
-              <dt className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">{headers[3]}</dt>
-              <dd className="mt-1">{cells[3].props.children}</dd>
-            </div>
+            {cells.slice(firstField).map((cell, field) => (
+              <div key={field} className="min-w-0">
+                <dt className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">{headers[field + firstField]}</dt>
+                <dd className="mt-2 min-w-0 [overflow-wrap:anywhere] [&_[data-copied]]:max-w-full [&_[data-copied]]:whitespace-normal [&_[data-copied]]:[overflow-wrap:anywhere]">
+                  {cell.props.children}
+                </dd>
+              </div>
+            ))}
           </dl>
         </section>
       ))}
@@ -793,7 +795,7 @@ function DocContent({ page, section, currentPath, onNavigate, previousPage, next
     <div className="space-y-10">
       {page.livePanel === "treasury" ? <TreasuryLiveDashboard assetUsdPrices={assetUsdPrices} /> : null}
       {page.livePanel === "governance" ? <><GovernanceLiveDashboard /><HyperlaneGovernanceDashboard compact /></> : null}
-      {page.livePanel === "hyperlane-governance" ? <HyperlaneGovernanceDashboard /> : null}
+      {page.livePanel === "hyperlane-governance" ? <HyperlaneGovernanceDashboard key={page.hyperlaneGovernanceView ?? "overview"} view={page.hyperlaneGovernanceView} /> : null}
       {page.livePanel === "hyperlane" ? <HyperlaneLiveDashboard /> : null}
       {hasStructuredSections ? page.sections?.map((sectionBlock) => renderSection(sectionBlock)) : null}
       {!hasStructuredSections && hasMarkdown && hasAssetSupplyMarker && assetMarkdownParts ? (
@@ -803,13 +805,20 @@ function DocContent({ page, section, currentPath, onNavigate, previousPage, next
           {renderMarkdown(assetMarkdownParts[1], markdownComponents)}
         </>
       ) : null}
-      {!hasStructuredSections && hasMarkdown && !hasAssetSupplyMarker ? renderMarkdown(markdownContent, markdownComponents) : null}
+      {!hasStructuredSections && hasMarkdown && !hasAssetSupplyMarker ? (
+        page.livePanel === "hyperlane-governance" && page.hyperlaneGovernanceView !== "overview" ? (
+          <details className="rounded-2xl border border-slate-200 p-5 dark:border-white/10">
+            <summary className="cursor-pointer font-semibold text-slate-800 dark:text-slate-200">Sources, scope &amp; explanations</summary>
+            <div className="mt-5">{renderMarkdown(markdownContent, markdownComponents)}</div>
+          </details>
+        ) : renderMarkdown(markdownContent, markdownComponents)
+      ) : null}
       {!hasStructuredSections && !hasMarkdown ? (
         <div className="rounded-3xl border border-dashed border-slate-300/70 bg-white/60 p-10 text-sm text-slate-600 dark:border-slate-700/70 dark:bg-slate-950/40 dark:text-slate-300">
           <p>This chapter acts as a directory. Select a subpage from the menu to continue.</p>
         </div>
       ) : null}
-      {childPages.length > 0 ? (
+      {childPages.length > 0 && page.livePanel !== "hyperlane-governance" ? (
         <div className="rounded-3xl border border-slate-200/70 bg-white/70 p-6 shadow-sm dark:border-slate-800/60 dark:bg-slate-950/60">
           <h2 className="text-lg font-semibold text-slate-900 dark:text-slate-50">In this section</h2>
           <ul className="mt-4 space-y-2">

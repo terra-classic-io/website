@@ -1,12 +1,15 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { ArrowUpRight, RefreshCw, Shield, Clock3 } from "lucide-react";
 import { Link } from "react-router-dom";
-import { deploymentSource } from "../../data/hyperlane-governance";
+import { deploymentSource, assetRoutesSource } from "../../data/hyperlane-governance";
+import { findAdministrativeOperator } from "../../lib/hyperlane-operators";
 import type {
   GovernanceAction,
   GovernanceNetwork,
+  GovernanceNetworkId,
   GovernanceSource,
   HyperlaneGovernanceSnapshot,
+  HyperlaneGovernanceView,
 } from "../../types/hyperlane-governance";
 
 const dashboardPath = "/docs/develop/hyperlane/governance";
@@ -38,6 +41,60 @@ function Address({ value }: { value?: string | null }) {
     </span>
   );
 }
+export function AdministrativeIdentity({
+  address,
+  network,
+  role,
+}: {
+  address: string;
+  network: GovernanceNetworkId;
+  role?: string;
+}) {
+  const operator = findAdministrativeOperator(network, address);
+  const [copyState, setCopyState] = useState<"idle" | "copied" | "failed">("idle");
+  const explorer = network === "ethereum" ? "https://etherscan.io/address/"
+    : network === "bsc" ? "https://bscscan.com/address/"
+    : network === "solana" ? "https://solscan.io/account/" : undefined;
+  return (
+    <div className="min-w-0 space-y-1">
+      <p className="text-sm font-semibold text-slate-900 dark:text-white">
+        {operator?.name ?? "Unidentified operator"}
+      </p>
+      {role && <p className="text-xs text-slate-500 dark:text-slate-400">{role}</p>}
+      <div className="min-w-0">
+        {explorer ? (
+          <a className="block min-w-0 hover:underline" href={`${explorer}${encodeURIComponent(address)}`} target="_blank" rel="noopener noreferrer" aria-label={`View ${address} on ${network} explorer`}>
+            <Address value={address} />
+          </a>
+        ) : <Address value={address} />}
+      </div>
+      <button
+        type="button"
+        className="text-xs font-medium text-blue-700 hover:underline dark:text-sky-300"
+        aria-label={`Copy address ${address}`}
+        onClick={async () => {
+          try {
+            await navigator.clipboard.writeText(address);
+            setCopyState("copied");
+          } catch {
+            setCopyState("failed");
+          }
+        }}
+      >
+        Copy address
+      </button>
+      <span className="ml-2 text-xs text-slate-500 dark:text-slate-400" role="status">
+        {copyState === "copied" ? "Copied" : copyState === "failed" ? "Copy unavailable; select the address above." : ""}
+      </span>
+      {operator && (
+        <p className="text-xs text-slate-500 dark:text-slate-400">
+          Name reported {operator.attribution.reportedOn} ·{" "}
+          <a className="underline" href={`${dashboardPath}/signers#operator-attribution`} title={operator.attribution.source}>Attribution source</a>
+        </p>
+      )}
+    </div>
+  );
+}
 function SourceNote({ value }: { value: GovernanceSource<unknown> }) {
   return (
     <p className="mt-3 flex flex-wrap gap-x-2 text-xs text-slate-500 dark:text-slate-400">
@@ -47,7 +104,7 @@ function SourceNote({ value }: { value: GovernanceSource<unknown> }) {
         rel="noopener noreferrer"
         href={value.url}
       >
-        Source
+        {value.sourceKind === "chain" ? "Blockchain source" : value.sourceKind === "indexer" ? "Safe indexer source" : "Source"}
       </a>
       <span>
         {value.error ? "Last attempt" : "Checked"} {date(value.checkedAt)}
@@ -107,9 +164,10 @@ function ActionCard({
         ) : null}
         {action.timestamp ? <span>{date(action.timestamp)}</span> : null}
       </div>
-      <p className={`${subdued} break-words [overflow-wrap:anywhere]`}>
-        {action.detail}
-      </p>
+      <details className="text-sm">
+        <summary className="cursor-pointer font-medium text-slate-600 dark:text-slate-300">Description</summary>
+        <p className={`mt-2 ${subdued} break-words [overflow-wrap:anywhere]`}>{action.detail}</p>
+      </details>
       {action.tally && (
         <dl className="grid grid-cols-2 gap-2 text-xs sm:grid-cols-4">
           {Object.entries(action.tally).map(([key, value]) => (
@@ -162,7 +220,7 @@ function ActionCard({
           <ul className="mt-2 space-y-1">
             {action.signers.map((signer) => (
               <li key={signer}>
-                <Address value={signer} />
+                <AdministrativeIdentity address={signer} network={network.id} role="Recorded approval · membership at signing time is not inferred from the current list" />
               </li>
             ))}
           </ul>
@@ -171,7 +229,7 @@ function ActionCard({
     </article>
   );
 }
-function NetworkCard({ network }: { network: GovernanceNetwork }) {
+export function NetworkCard({ network }: { network: GovernanceNetwork }) {
   const config = network.configuration.data;
   return (
     <article className={`${panel} min-w-0 flex flex-col gap-3`}>
@@ -198,9 +256,9 @@ function NetworkCard({ network }: { network: GovernanceNetwork }) {
           : "Pending actions unavailable"}
       </p>
       {config ? (
-        <details className="text-xs">
+        <details open className="text-xs">
           <summary className="cursor-pointer font-medium text-slate-600 dark:text-slate-300">
-            Accounts &amp; members
+            Administrative accounts &amp; current members
           </summary>
           <div className="mt-3 space-y-2">
             <p className={subdued}>{config.kind}</p>
@@ -229,10 +287,16 @@ function NetworkCard({ network }: { network: GovernanceNetwork }) {
               </div>
             )}
             {config.members && (
-              <ul className="space-y-2 border-t border-slate-200 pt-3 dark:border-white/10">
+              <ul className="grid gap-3 border-t border-slate-200 pt-3 dark:border-white/10 sm:grid-cols-2">
                 {config.members.map((member) => (
-                  <li key={member}>
-                    <Address value={member} />
+                  <li key={member} className="min-w-0 rounded-xl bg-slate-50 p-3 dark:bg-black/15">
+                    <AdministrativeIdentity
+                      address={member}
+                      network={network.id}
+                      role={network.id === "solana"
+                        ? `Squads member · ${config.memberPermissions?.[member]?.join(" / ") || (config.memberPermissions?.[member] ? "No permissions" : "Permissions unavailable")}`
+                        : "Safe owner · administrative signer"}
+                    />
                   </li>
                 ))}
               </ul>
@@ -262,6 +326,7 @@ function ActionList({
   networks: GovernanceNetwork[];
   mode: "pending" | "history";
 }) {
+  const [page, setPage] = useState(0);
   const actions = networks.flatMap((network) =>
     (network[mode].data ?? []).map((action) => ({ action, network })),
   );
@@ -269,6 +334,10 @@ function ActionList({
     actions.sort((a, b) =>
       (b.action.timestamp ?? "").localeCompare(a.action.timestamp ?? ""),
     );
+  const pageSize = 10;
+  const lastPage = Math.max(0, Math.ceil(actions.length / pageSize) - 1);
+  const currentPage = Math.min(page, lastPage);
+  const visibleActions = mode === "history" ? actions.slice(currentPage * pageSize, (currentPage + 1) * pageSize) : actions;
   const errors = networks.filter((n) => n[mode].error);
   return (
     <div className="space-y-4">
@@ -286,13 +355,20 @@ function ActionList({
           <SourceNote value={n[mode]} />
         </div>
       ))}
-      {actions.map(({ action, network }) => (
+      {visibleActions.map(({ action, network }) => (
         <ActionCard
           key={`${network.id}-${action.id}`}
           action={action}
           network={network}
         />
       ))}
+      {mode === "history" && lastPage > 0 && (
+        <nav className="flex flex-wrap items-center gap-4 text-sm" aria-label="History pagination">
+          <button type="button" className={`${link} disabled:opacity-40`} disabled={currentPage === 0} onClick={() => setPage(currentPage - 1)}>Previous</button>
+          <span className={subdued}>Page {currentPage + 1} of {lastPage + 1}</span>
+          <button type="button" className={`${link} disabled:opacity-40`} disabled={currentPage === lastPage} onClick={() => setPage(currentPage + 1)}>Next</button>
+        </nav>
+      )}
       {!actions.length && (
         <p className={`${panel} ${subdued}`}>
           {errors.length === networks.length
@@ -330,11 +406,142 @@ function ActionList({
     </div>
   );
 }
+export function GovernanceSections({ view, networks }: { view: HyperlaneGovernanceView; networks: GovernanceNetwork[] }) {
+  if (view === "signers") return (<>
+          <div>
+            <h3 className="text-xl font-semibold text-slate-900 dark:text-white">
+              Multisig signers &amp; administrative control
+            </h3>
+            <p className={`mt-2 ${subdued}`}>
+              Membership and thresholds follow each network independently. Names are
+              reported attributions, not on-chain identities. Unknown addresses are
+              shown automatically. These are administrative keys, separate from
+              validator checkpoint signing keys.
+            </p>
+          </div>
+          <div className="grid gap-4">
+            {networks.filter((network) => network.id !== "terra").map((network) => (
+              <NetworkCard key={network.id} network={network} />
+            ))}
+          </div>
+  </>);
+  if (view === "history") return (
+          <section className="space-y-4">
+            <h3 className="text-xl font-semibold text-slate-900 dark:text-white">
+              Recent history
+            </h3>
+            <ActionList networks={networks} mode="history" />
+          </section>
+  );
+  if (view === "contracts") return (
+          <section className="space-y-4">
+            <h3 className="text-xl font-semibold text-slate-900 dark:text-white">
+              Who controls what?
+            </h3>
+            <p className={subdued}>
+              Live reads for selected Terra Classic contracts, documented EVM
+              owners, and Solana program upgrade authorities. This inventory
+              does not cover every administrative power.
+            </p>
+            {networks.map((n) => (
+              <details key={n.id} className={panel}>
+                <summary className="cursor-pointer font-semibold text-slate-800 dark:text-slate-200">
+                  {n.name} ·{" "}
+                  {n.authorities.data
+                    ? `${n.authorities.data.length} contracts monitored`
+                    : "source unavailable"}
+                </summary>
+                {n.authorities.error ? (
+                  <p className={`mt-3 ${subdued}`}>{n.authorities.error}</p>
+                ) : (
+                  <div className="mt-4 grid gap-4 lg:grid-cols-2">
+                    {n.authorities.data?.map((a) => (
+                      <article
+                        key={a.address}
+                        className="min-w-0 space-y-2 rounded-xl bg-slate-50 p-4 dark:bg-black/15"
+                      >
+                        <External href={a.url}>{a.label}</External>
+                        <div>
+                          <Address value={a.address} />
+                        </div>
+                        <dl className="space-y-2">
+                          {n.id !== "solana" && (
+                            <>
+                              <div>
+                                <dt className={subdued}>Owner</dt>
+                                <dd>
+                                  <Address value={a.owner} />
+                                </dd>
+                              </div>
+                              <div>
+                                <dt className={subdued}>Pending owner</dt>
+                                <dd>
+                                  <Address value={a.pendingOwner} />
+                                </dd>
+                              </div>
+                            </>
+                          )}
+                          {a.adminLabel && (
+                            <div>
+                              <dt className={subdued}>{a.adminLabel}</dt>
+                              <dd>
+                                <Address value={a.admin} />
+                              </dd>
+                            </div>
+                          )}
+                        </dl>
+                        <p className="text-xs text-slate-500 dark:text-slate-400">
+                          {a.note}
+                        </p>
+                      </article>
+                    ))}
+                  </div>
+                )}
+                <SourceNote value={n.authorities} />
+              </details>
+            ))}
+          </section>
+  );
+  return (
+          <section className="space-y-4">
+            <h3 className="text-xl font-semibold text-slate-900 dark:text-white">
+              Pending decisions
+            </h3>
+            <ActionList networks={networks} mode="pending" />
+          </section>
+  );
+}
+
+const governanceViews = [
+  { id: "overview", path: "", label: "Overview", title: "Pending decisions", description: "Review community proposals and multisig transactions awaiting a decision." },
+  { id: "signers", path: "/signers", label: "Signers & multisigs", title: "Administrative signers", description: "See who can approve administrative transactions on each network. These keys are separate from validator checkpoint keys." },
+  { id: "history", path: "/history", label: "Decision history", title: "Completed activity", description: "Review recorded approvals and completed proposals or transactions within the available history." },
+  { id: "contracts", path: "/contracts", label: "Contract control", title: "Administrative authorities", description: "Inspect current ownership, pending transfers and selected administrative powers." },
+] as const;
+
+export function GovernanceNavigation({ view }: { view: HyperlaneGovernanceView }) {
+  return (
+    <nav className="grid grid-cols-2 gap-2" aria-label="Hyperlane governance pages">
+      {governanceViews.map((item) => (
+        <Link key={item.id} to={`${dashboardPath}${item.path}`} aria-current={view === item.id ? "page" : undefined}
+          className={`rounded-xl border px-3 py-3 text-sm font-medium ${view === item.id
+            ? "border-blue-300 bg-blue-50 text-blue-800 dark:border-sky-400/40 dark:bg-sky-400/10 dark:text-sky-200"
+            : "border-slate-200 text-slate-600 hover:bg-slate-50 dark:border-white/10 dark:text-slate-300 dark:hover:bg-white/5"}`}>
+          {item.label}
+        </Link>
+      ))}
+    </nav>
+  );
+}
+
 export default function HyperlaneGovernanceDashboard({
   compact = false,
+  view = "overview",
 }: {
   compact?: boolean;
+  view?: HyperlaneGovernanceView;
 }) {
+  const presentation = governanceViews.find((item) => item.id === view)!;
   const [snapshot, setSnapshot] = useState<HyperlaneGovernanceSnapshot>();
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
@@ -420,6 +627,7 @@ export default function HyperlaneGovernanceDashboard({
     );
   return (
     <section className="space-y-6" aria-label="Hyperlane governance dashboard">
+      <GovernanceNavigation view={view} />
       <div className="rounded-3xl border border-violet-200 bg-gradient-to-br from-violet-50 via-white to-blue-50 p-5 dark:border-violet-500/20 dark:from-violet-950/25 dark:via-[#061121] dark:to-[#061121] sm:p-7">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="flex min-w-0 items-center gap-3">
@@ -433,7 +641,7 @@ export default function HyperlaneGovernanceDashboard({
                 Public observatory · read only
               </p>
               <h2 className="mt-1 text-2xl font-semibold text-slate-900 dark:text-white">
-                Decisions &amp; administration
+                {presentation.title}
               </h2>
             </div>
           </div>
@@ -452,11 +660,9 @@ export default function HyperlaneGovernanceDashboard({
           </button>
         </div>
         <p className={`mt-4 ${subdued}`}>
-          Track community proposals, multisig confirmations, and contract
-          authorities across the Hyperlane deployment. Review and sign in the
-          original governance application.
+          {presentation.description}
         </p>
-        <div className="mt-5 grid gap-3 sm:grid-cols-3">
+        {view === "overview" ? <div className="mt-5 grid gap-3 sm:grid-cols-3">
           <div>
             <p className="text-3xl font-semibold text-slate-900 dark:text-white">
               {snapshot && available > 0 ? pendingCount : "—"}
@@ -476,6 +682,7 @@ export default function HyperlaneGovernanceDashboard({
             <p className={subdued}>Last snapshot · refresh every 2 min</p>
           </div>
         </div>
+        : <p className={`mt-4 ${subdued}`}>Last snapshot: {snapshot ? date(snapshot.fetchedAt) : "Loading sources…"} · refresh every 2 min</p>}
         <p className="mt-4 text-xs text-slate-500 dark:text-slate-400">
           Counts cover the available sources and displayed scope. An approval
           threshold being reached does not mean a transaction has executed.
@@ -493,13 +700,7 @@ export default function HyperlaneGovernanceDashboard({
           <p className={subdued}>Reading governance and multisig sources…</p>
         ) : null}
       </div>
-      {snapshot && (
-        <>
-          <div className="grid gap-4 sm:grid-cols-2">
-            {snapshot.networks.map((network) => (
-              <NetworkCard key={network.id} network={network} />
-            ))}
-          </div>
+      {snapshot && (<>
           <div className="flex flex-wrap items-center gap-3">
             <label
               className="text-sm font-semibold text-slate-700 dark:text-slate-200"
@@ -514,95 +715,18 @@ export default function HyperlaneGovernanceDashboard({
               className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 dark:border-white/10 dark:bg-slate-900 dark:text-slate-200"
             >
               <option value="all">All networks</option>
-              {snapshot.networks.map((n) => (
+              {snapshot.networks.filter((n) => view !== "signers" || n.id !== "terra").map((n) => (
                 <option key={n.id} value={n.id}>
                   {n.name}
                 </option>
               ))}
             </select>
           </div>
-          <section className="space-y-4">
-            <h3 className="text-xl font-semibold text-slate-900 dark:text-white">
-              Pending decisions
-            </h3>
-            <ActionList networks={networks} mode="pending" />
-          </section>
-          <section className="space-y-4">
-            <h3 className="text-xl font-semibold text-slate-900 dark:text-white">
-              Recent history
-            </h3>
-            <ActionList networks={networks} mode="history" />
-          </section>
-          <section className="space-y-4">
-            <h3 className="text-xl font-semibold text-slate-900 dark:text-white">
-              Who controls what?
-            </h3>
-            <p className={subdued}>
-              Live reads for selected Terra Classic contracts, documented EVM
-              owners, and Solana program upgrade authorities. This inventory
-              does not cover every administrative power.
-            </p>
-            {networks.map((n) => (
-              <details key={n.id} className={panel}>
-                <summary className="cursor-pointer font-semibold text-slate-800 dark:text-slate-200">
-                  {n.name} ·{" "}
-                  {n.authorities.data
-                    ? `${n.authorities.data.length} contracts monitored`
-                    : "source unavailable"}
-                </summary>
-                {n.authorities.error ? (
-                  <p className={`mt-3 ${subdued}`}>{n.authorities.error}</p>
-                ) : (
-                  <div className="mt-4 grid gap-4 lg:grid-cols-2">
-                    {n.authorities.data?.map((a) => (
-                      <article
-                        key={a.address}
-                        className="min-w-0 space-y-2 rounded-xl bg-slate-50 p-4 dark:bg-black/15"
-                      >
-                        <External href={a.url}>{a.label}</External>
-                        <div>
-                          <Address value={a.address} />
-                        </div>
-                        <dl className="space-y-2">
-                          {n.id !== "solana" && (
-                            <>
-                              <div>
-                                <dt className={subdued}>Owner</dt>
-                                <dd>
-                                  <Address value={a.owner} />
-                                </dd>
-                              </div>
-                              <div>
-                                <dt className={subdued}>Pending owner</dt>
-                                <dd>
-                                  <Address value={a.pendingOwner} />
-                                </dd>
-                              </div>
-                            </>
-                          )}
-                          {a.adminLabel && (
-                            <div>
-                              <dt className={subdued}>{a.adminLabel}</dt>
-                              <dd>
-                                <Address value={a.admin} />
-                              </dd>
-                            </div>
-                          )}
-                        </dl>
-                        <p className="text-xs text-slate-500 dark:text-slate-400">
-                          {a.note}
-                        </p>
-                      </article>
-                    ))}
-                  </div>
-                )}
-                <SourceNote value={n.authorities} />
-              </details>
-            ))}
-          </section>
-        </>
-      )}
-      <div className="flex flex-wrap gap-x-5 gap-y-3 border-t border-slate-200 pt-5 dark:border-white/10">
+        <GovernanceSections key={`${view}-${filter}`} view={view} networks={networks} />
+      </>)}
+      <details className="text-sm text-slate-600 dark:text-slate-400">
+        <summary className="cursor-pointer">Related resources</summary>
+      <div className="mt-3 flex flex-wrap gap-x-5 gap-y-3 border-t border-slate-200 pt-5 dark:border-white/10">
         <Link className={link} to="/docs/learn/governance">
           Terra Classic Governance
         </Link>
@@ -613,7 +737,9 @@ export default function HyperlaneGovernanceDashboard({
           Bridge monitoring
         </External>
         <External href={deploymentSource}>Deployment inventory</External>
+        <External href={assetRoutesSource}>WBTC / WETH / PAXG route proposal</External>
       </div>
+      </details>
     </section>
   );
 }

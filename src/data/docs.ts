@@ -7,6 +7,10 @@ import classicTransactionBehaviorGuide from "../docs/develop/classic-transaction
 import developersOverviewGuide from "../docs/develop/overview.md?raw";
 import endpointsGuide from "../docs/develop/endpoints.md?raw";
 import hyperlaneGovernanceGuide from "../docs/develop/hyperlane-governance.md?raw";
+import hyperlaneSignersGuide from "../docs/develop/hyperlane-governance-signers.md?raw";
+import hyperlaneHistoryGuide from "../docs/develop/hyperlane-governance-history.md?raw";
+import hyperlaneContractsGuideDetails from "../docs/develop/hyperlane-governance-contracts.md?raw";
+
 import hyperlaneGuide from "../docs/develop/hyperlane.md?raw";
 import hyperlaneContractsGuide from "../docs/develop/hyperlane-contracts.md?raw";
 import hyperlaneValidatorGuide from "../docs/develop/hyperlane-validator.md?raw";
@@ -401,6 +405,33 @@ const developHyperlaneGovernance: DocPage = {
   summary: "Track community proposals, multisig approvals, and administrative authorities across the Terra Classic Hyperlane deployment.",
   livePanel: "hyperlane-governance",
   markdown: hyperlaneGovernanceGuide,
+  hyperlaneGovernanceView: "overview",
+  children: [
+    {
+      slug: "signers",
+      title: "Signers & multisigs",
+      summary: "Identify the current administrative members, approval thresholds and permissions on each network.",
+      livePanel: "hyperlane-governance",
+      hyperlaneGovernanceView: "signers",
+      markdown: hyperlaneSignersGuide,
+    },
+    {
+      slug: "history",
+      title: "Decision history",
+      summary: "Review completed proposals, executed transactions and their recorded approvals.",
+      livePanel: "hyperlane-governance",
+      hyperlaneGovernanceView: "history",
+      markdown: hyperlaneHistoryGuide,
+    },
+    {
+      slug: "contracts",
+      title: "Contract control",
+      summary: "Check current owners, pending ownership transfers and selected administrative authorities.",
+      livePanel: "hyperlane-governance",
+      hyperlaneGovernanceView: "contracts",
+      markdown: hyperlaneContractsGuideDetails,
+    },
+  ],
 };
 
 const developHyperlane: DocPage = {

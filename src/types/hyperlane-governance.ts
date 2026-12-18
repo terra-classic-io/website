@@ -1,3 +1,5 @@
+export type HyperlaneGovernanceView = "overview" | "signers" | "history" | "contracts";
+
 export type GovernanceNetworkId = "terra" | "bsc" | "ethereum" | "solana";
 
 export type GovernanceSource<T> = {
@@ -6,6 +8,7 @@ export type GovernanceSource<T> = {
   data?: T;
   error?: string;
   limited?: boolean;
+  sourceKind?: "chain" | "indexer";
 };
 
 export type AdministrationConfig = {
@@ -13,6 +16,7 @@ export type AdministrationConfig = {
   kind: string;
   threshold?: number;
   members?: string[];
+  memberPermissions?: Record<string, string[]>;
   voters?: number;
   nonce?: number;
   vault?: string;

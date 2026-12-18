@@ -1,3 +1,4 @@
+import { checkpointLabel, partitionValidators } from "../../lib/hyperlane-validator-presentation";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   AlertTriangle,
@@ -140,7 +141,7 @@ function statusPillClass(isActive: boolean): string {
     : "bg-slate-500/10 text-slate-600 dark:text-slate-300";
 }
 
-function ValidatorRow({ validator }: { readonly validator: HyperlaneValidatorSnapshot }): JSX.Element {
+export function ValidatorRow({ validator, latestIndex }: { readonly validator: HyperlaneValidatorSnapshot; readonly latestIndex?: number }): JSX.Element {
   return (
     <li className="rounded-2xl border border-slate-200/80 bg-white/80 p-4 dark:border-white/10 dark:bg-white/[0.025]">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
@@ -174,11 +175,7 @@ function ValidatorRow({ validator }: { readonly validator: HyperlaneValidatorSna
           {validator.announced === true ? "Announced" : validator.announced === false ? "Not announced" : "Unknown"}
         </span>
         <span className={`rounded-full px-2.5 py-1 text-[9px] font-bold uppercase tracking-[0.12em] ${statusPillClass(Boolean(validator.checkpointCurrent))}`}>
-          {validator.checkpointCurrent
-            ? `Checkpoint #${validator.checkpointIndex ?? "–"}`
-            : validator.checkpointCurrent === false
-              ? "Checkpoint behind"
-              : "Checkpoint unavailable"}
+          {checkpointLabel(validator, latestIndex)}
         </span>
         {validator.routes.map((route) => (
           <span key={route} className="rounded-full bg-blue-500/10 px-2.5 py-1 text-[9px] font-bold uppercase tracking-[0.12em] text-blue-700 dark:text-blue-300">
@@ -192,6 +189,7 @@ function ValidatorRow({ validator }: { readonly validator: HyperlaneValidatorSna
 
 function HyperlaneLiveDashboard(): JSX.Element {
   const [snapshot, setSnapshot] = useState<HyperlaneSecuritySnapshot>();
+  const groups = snapshot ? partitionValidators(snapshot) : undefined;
   const [status, setStatus] = useState<LoadStatus>("loading");
   const [errorMessage, setErrorMessage] = useState("");
   const [refreshKey, setRefreshKey] = useState(0);
@@ -367,10 +365,22 @@ function HyperlaneLiveDashboard(): JSX.Element {
             </summary>
             <div className="border-t border-slate-200/80 p-5 dark:border-white/10 sm:p-6">
               <ul className="space-y-3">
-                {snapshot.validators.map((validator) => <ValidatorRow key={validator.address} validator={validator} />)}
+                {groups?.primary.map((validator) => <ValidatorRow key={validator.address} validator={validator} latestIndex={snapshot.latestCheckpointIndex} />)}
               </ul>
+              {groups?.membershipComplete === false && (
+                <p className="mt-3 text-xs text-slate-500 dark:text-slate-400">Some ISM lists are unavailable. All observed addresses remain visible here until membership can be checked on every monitored route.</p>
+              )}
+              {groups && groups.otherAnnounced.length > 0 && (
+                <details className="mt-5 rounded-2xl border border-slate-200 p-4 dark:border-white/10">
+                  <summary className="cursor-pointer font-semibold text-slate-800 dark:text-slate-200">Other announced addresses ({groups.otherAnnounced.length})</summary>
+                  <p className="mt-3 text-xs leading-5 text-slate-500 dark:text-slate-400">These addresses are announced but are not included in any of the monitored ISMs at the last successful check. This does not establish that their operators have stopped running a validator.</p>
+                  <ul className="mt-3 space-y-3">
+                    {groups.otherAnnounced.map((validator) => <ValidatorRow key={validator.address} validator={validator} latestIndex={snapshot.latestCheckpointIndex} />)}
+                  </ul>
+                </details>
+              )}
               <p className="mt-4 text-xs leading-5 text-slate-500 dark:text-slate-400">
-                Checkpoint checks are bounded; unavailable or unchecked checkpoints remain unknown. A validator can publish checkpoints without being included in a route ISM. ISM membership, not announcement alone, determines which signatures can secure a destination route.
+                A lower checkpoint index means the latest observed publication is behind the current source index; it is not a block-height difference or a signature verification. Checkpoint checks are bounded; unavailable or unchecked checkpoints remain unknown. A validator can publish checkpoints without being included in a route ISM. ISM membership, not announcement alone, determines which signatures can secure a destination route.
               </p>
             </div>
           </details>

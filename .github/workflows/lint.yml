@@ -29,6 +29,9 @@ jobs:
       - name: Run Markdown lint
         run: yarn lint:md
       
+      - name: Test Hyperlane governance
+        run: yarn test:hyperlane-governance
+
       - name: Test Node production APIs
         run: yarn test:node-api
 
