@@ -570,6 +570,14 @@ export const projects: ProjectLink[] = [
     logo: '/public/logos/infrastructure/hexxagon.png',
     categories: ['infrastructure', 'validators']
   },
+  {
+    name: 'NoveraSwap',
+    url: 'https://noveraswap.com',
+    description: 'Instant swap, no account',
+    indicator: 'support',
+    logo: '/public/logos/applications/noveraswap.png',
+    categories: ['applications']
+  },
   { 
     name: 'Nownodes',
     url: 'https://nownodes.io',
