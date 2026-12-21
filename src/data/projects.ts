@@ -575,8 +575,8 @@ export const projects: ProjectLink[] = [
     url: 'https://noveraswap.com',
     description: 'Instant swap, no account',
     indicator: 'support',
-    logo: '/public/logos/cex/noveraswap.png',
-    categories: ['cex']
+    logo: '/public/logos/applications/noveraswap.png',
+    categories: ['applications']
   },
   { 
     name: 'Nownodes',
