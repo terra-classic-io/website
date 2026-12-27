@@ -719,6 +719,14 @@ export const projects: ProjectLink[] = [
     logo: '/public/logos/tools/statsbin.png',
     categories: ['tools']
   },
+  {
+    name: 'SwapKing',
+    url: 'https://swapking.io/',
+    description: 'Instant swap exchange',
+    indicator: 'support',
+    logo: '/public/logos/cex/swapking.svg',
+    categories: ['cex']
+  },
   { 
     name: 'Terra Casino',
     url: 'https://terracasino.io',
