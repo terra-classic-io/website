@@ -24,7 +24,7 @@ export const projects: ProjectLink[] = [
   {
     name: 'AceChange',
     url: 'https://www.acechange.io/swap-crypto/',
-    description: 'Anonymous swap service',
+    description: 'Crypto swap aggregator',
     indicator: 'support',
     logo: '/public/logos/cex/acechange.png',
     categories: ['cex']
